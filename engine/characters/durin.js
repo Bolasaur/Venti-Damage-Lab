@@ -111,11 +111,31 @@ export class Durin extends Character {
       base_attack: 674, attack_percent: 0.0, crit_rate: 0.0, crit_damage: refinementScale(0.641, 0.841),
       skill_damage_bonus: 0.0, burst_damage_bonus: 0.0, front_burst_crit_rate: 0.0,
     },
+    // Its ATK% only lasts 8s from the moment he swaps out, so it reaches just
+    // the dagger ticks landing in that window (see ``postFieldAttackPercent``).
+    Frostfeather: {
+      base_attack: 674, attack_percent: 0.0, crit_rate: 0.221, crit_damage: 0.0,
+      skill_damage_bonus: 0.0, burst_damage_bonus: 0.0, front_burst_crit_rate: 0.0,
+      post_field_attack_percent: refinementScale(0.08, 0.16),
+    },
+    'Light of Foliar Incision': {
+      base_attack: 542, attack_percent: 0.0, crit_rate: refinementScale(0.04, 0.08), crit_damage: 0.882,
+      skill_damage_bonus: 0.0, burst_damage_bonus: 0.0, front_burst_crit_rate: 0.0,
+    },
+    // Crit DMG on his on-field Skill hit only.
+    Chrysalis: {
+      base_attack: 674, attack_percent: 0.0, crit_rate: 0.0, crit_damage: 0.441,
+      skill_damage_bonus: 0.0, burst_damage_bonus: 0.0, front_burst_crit_rate: 0.0,
+      skill_crit_damage: refinementScale(0.56, 1.20),
+    },
   };
+
+  /* Frostfeather: seconds its ATK% lasts after Durin leaves the field. */
+  static FROSTFEATHER_DURATION = 8.0;
 
   static WEAPON_DEFAULT_REFINEMENT = {
     Haran: 1, "Moonweaver's Dawn": 1, 'Wolf Fang': 5, Athame: 1, 'Jade Cutter': 1, Mistsplitter: 1, Exaiphanes: 5,
-    Azurelight: 1, Absolution: 1,
+    Azurelight: 1, Absolution: 1, Frostfeather: 1, 'Light of Foliar Incision': 1, Chrysalis: 1,
   };
 
   get base_attack() {
@@ -128,14 +148,14 @@ export class Durin extends Character {
 
   /* ``instant``, when given, resolves Noblesse/Elegy's team ATK% at that real
    * timestamp instead of the blended average over Durin's own on-field arc. */
-  finalAttack(settings, nicole, artifactBuffs, nicoleUptime = 1.0, instant = null) {
+  finalAttack(settings, nicole, artifactBuffs, nicoleUptime = 1.0, instant = null, extraAttackPercent = 0.0) {
     const artifacts = this.artifacts.total;
     const risingWinds = this.artifactSet();
     const weapon = this.weaponStats();
     const teamAttackPercent = instant !== null ? artifactBuffs.teamAttackPercentAt(instant) : artifactBuffs.teamAttackPercent('Durin');
     const percent = (teamAttackPercent + artifacts.attack_percent
       + settings.pyro_resonance_attack_percent + risingWinds.two_piece_attack_percent
-      + risingWinds.four_piece_triggered_attack_percent + weapon.attack_percent);
+      + risingWinds.four_piece_triggered_attack_percent + weapon.attack_percent + extraAttackPercent);
     return attack(this.base_attack, weapon.base_attack, percent, nicole.teamFlatAttack(settings, artifactBuffs, nicoleUptime),
       artifacts.flat_attack, pyIntValue(weapon.flat_attack ?? 0));
   }
@@ -216,7 +236,7 @@ export class Durin extends Character {
     const burst3Mv = this.c3_enabled ? this.c3_burst_3_mv : 2.013;
     const tickMv = this.c3_enabled ? this.c3_tick_mv : 1.704;
     const burstCritDamage = weapon.burst_crit_damage ?? 0;
-    const skillCritStats = this.critStats(skillBuffs.crit_rate_bonus, skillBuffs.crit_damage_bonus);
+    const skillCritStats = this.critStats(skillBuffs.crit_rate_bonus, (weapon.skill_crit_damage ?? 0) + skillBuffs.crit_damage_bonus);
     const burstCritStats = this.critStats(burstBuffs.crit_rate_bonus, burstCritDamage + burstBuffs.crit_damage_bonus);
     const skillMultiplier = (1 + hitBonus(skillBuffs) + weapon.skill_damage_bonus + this.artifactSet().four_piece_skill_damage_bonus)
       * skillDefenseResistance * expectedCritMultiplier(...skillCritStats);
@@ -224,13 +244,19 @@ export class Durin extends Character {
 
     // The 20 front/back dagger ticks don't snapshot at all -- every value is
     // resolved fresh AT THAT TICK'S OWN INSTANT.
-    const tickAttack = (buffs, time) => this.finalAttack(settings, nicole, artifactBuffs, buffs.nicole_uptime, time)
+    // Frostfeather's ATK% runs from his swap-out (``burstTime``, his arc end)
+    // for FROSTFEATHER_DURATION seconds.
+    const postFieldAttackPercent = (time) => {
+      const sinceSwapOut = time - burstTime;
+      return sinceSwapOut >= 0 && sinceSwapOut < Durin.FROSTFEATHER_DURATION ? (weapon.post_field_attack_percent ?? 0) : 0;
+    };
+    const tickAttack = (buffs, time) => this.finalAttack(settings, nicole, artifactBuffs, buffs.nicole_uptime, time, postFieldAttackPercent(time))
       + nicole.teamWideFlatAttack(buffs.nicole_uptime);
 
     // The very first front-dagger tick fires the instant his burst lands,
     // while he's still on-field -- so it gets Nicole's on-field bonus (and
     // Bennett's team ATK buff) like his skill/burst hits do.
-    const firstTickAttack = (buffs, time) => (this.finalAttack(settings, nicole, artifactBuffs, buffs.nicole_uptime, time)
+    const firstTickAttack = (buffs, time) => (this.finalAttack(settings, nicole, artifactBuffs, buffs.nicole_uptime, time, postFieldAttackPercent(time))
       + nicole.skillOnFieldAttack(buffs.nicole_uptime) + bennett.teamAttackBuff(buffs.bennett_uptime));
 
     const frontTickCritStats = (buffs) => this.critStats(weapon.front_burst_crit_rate + buffs.crit_rate_bonus, burstCritDamage + buffs.crit_damage_bonus);

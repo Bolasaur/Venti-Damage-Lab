@@ -39,6 +39,7 @@ export const TEAM_COST_WEAPONS = new Set([
   'Daybreak Chronicles', 'Angelos', 'Athame', 'Elegy for the End', 'Uraku', 'Patrol Song', 'Haran', 'Crimson Plumage',
   'Aqua Simulacra', "Hunter's Path", 'First Great Magic', 'Thundering Pulse', 'Polar Star',
   'Jade Cutter', 'Mistsplitter', 'Azurelight', 'Absolution',
+  'Frostfeather', 'Light of Foliar Incision', 'Chrysalis', 'Moonshard', 'Silverdawn',
 ]);
 
 /* Nicole's projections are "nondescript" real-time ticks landing on whoever's

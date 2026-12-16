@@ -101,11 +101,16 @@ export class Venti extends Character {
       damage_bonus: 0.0, normal_attack_bonus: 0.0, has_harp_trigger: false, burst_damage_bonus: 0.0,
       skill_damage_bonus: refinementScale(0.12, 0.24), attack_percent_per_anemo: 0.0, attack_percent_per_anemo_cap: 0.0,
     },
+    Silverdawn: {
+      base_attack: 674, attack_percent: refinementScale(0.40, 0.80), crit_rate: 0.0, crit_damage: 0.441,
+      damage_bonus: 0.0, normal_attack_bonus: 0.0, has_harp_trigger: false, burst_damage_bonus: 0.0,
+      skill_damage_bonus: 0.0, attack_percent_per_anemo: 0.0, attack_percent_per_anemo_cap: 0.0,
+    },
   };
 
   static WEAPON_DEFAULT_REFINEMENT = {
     Rust: 5, 'Daybreak Chronicles': 1, 'Skyward Harp': 1, 'Crimson Plumage': 1, Slingshot: 5, "Amos' Bow": 1,
-    'Aqua Simulacra': 1, "Hunter's Path": 1, 'First Great Magic': 1, 'Thundering Pulse': 1, 'Polar Star': 1,
+    'Aqua Simulacra': 1, "Hunter's Path": 1, 'First Great Magic': 1, 'Thundering Pulse': 1, 'Polar Star': 1, Silverdawn: 1,
   };
 
   get base_attack() {

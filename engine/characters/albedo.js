@@ -105,9 +105,13 @@ export class Albedo extends Character {
       defense_percent: refinementScale(0.20, 0.40), damage_bonus: 0.0,
       skill_damage_bonus: refinementScale(0.48, 0.96),
     },
+    Moonshard: {
+      base_attack: 542, crit_rate: 0.0, crit_damage: 0.882,
+      defense_percent: refinementScale(0.20, 0.40), damage_bonus: 0.0,
+    },
   };
 
-  static WEAPON_DEFAULT_REFINEMENT = { 'Harbinger of Dawn': 5, 'Cinnabar Spindle': 5, 'Flute of Ezpitzal': 5, 'Patrol Song': 1, Uraku: 1 };
+  static WEAPON_DEFAULT_REFINEMENT = { 'Harbinger of Dawn': 5, 'Cinnabar Spindle': 5, 'Flute of Ezpitzal': 5, 'Patrol Song': 1, Uraku: 1, Moonshard: 1 };
 
   /* Patrol Song's rate (per 1000 final DEF) and cap, by refinement. */
   static PATROL_SONG_TEAM_DAMAGE_BONUS_RATE_PER_1000_DEF = refinementScale(0.08, 0.16);
