@@ -1,102 +1,82 @@
 # Venti Damage Lab
 
-A Genshin Impact team damage calculator built around Venti. Pick up to three
-teammates, set their builds, write Venti's rotation, and it works out the
-whole team's rotation damage and DPS hit by hit, with each buff's real
-timing and uptime.
+**Open it here: <https://bolasaur.github.io/Venti-Damage-Lab/>**
 
-It's a static web app with no server. The damage engine (`engine/`) runs in
-the browser, in Web Workers, so the page stays responsive during long
-calculations and the optimizer can use every CPU core.
+A team builder and damage calculator for main-DPS Venti in Genshin Impact.
+Build a team around him, write out his rotation, and see how much damage
+every character does: per rotation, per second, and hit by hit.
 
-## What's in it
+Everything runs in your browser. There's nothing to install and no account
+to make.
 
-**Characters:** Venti (always slot 1), plus any three of Nicole, Durin, Prune,
-Bennett, Faruzan, Fischl, Mona and Albedo.
+## The team
 
-The home page shows the team's DPS, rotation damage, rotation length and team
-cost, plus each character's share of the damage. From there:
+Venti is always in slot 1. Fill the other three slots with any of:
 
-- **Edit Characters**: level, constellations, weapon and refinement, artifact
-  set (including 2pc/2pc), main stats and substats. Each character can keep
-  up to 8 saved artifact loadouts and switch between them.
-- **Edit Rotation**: Venti's rotation notation, each character's field time
-  (which sets the rotation length), and the enemy.
-- **Damage Stats**: every damage source, its hit log, and the buffs behind
-  each number.
-- **Cost Scamming**: an optimizer that searches weapons, refinements,
-  constellations, artifact sets and slot order for the highest-DPS team under
-  a total cost cap.
+Nicole · Durin · Prune · Bennett · Faruzan · Fischl · Mona · Albedo
 
-### Rotation notation
+Slot order matters. It decides who plays when in the rotation, and so how
+much of each buff actually reaches each teammate.
 
-| Token | Meaning |
+## Pages
+
+**Team Overview** (home): DPS, total rotation damage, rotation length and team
+cost, plus how much of the damage each character does.
+
+**Edit Characters**: each character's level, constellations, weapon and
+refinement, artifact set and stats. You can save up to 8 artifact loadouts per
+character and switch between them.
+
+**Edit Rotation**: Venti's rotation, how long each character stays on-field
+(which sets the rotation length), and the enemy you're hitting.
+
+**Damage Stats**: every damage source broken down, with a log of each hit and
+the buffs active on it. Use it to see *why* a number is what it is.
+
+**Cost Scamming**: finds the strongest team you can build under a cost limit
+(see below).
+
+## Writing Venti's rotation
+
+| Write | Means |
 |---|---|
-| `e` | Elemental Skill. The first `e` is the activation cast. |
-| `q` | Burst (at least one per rotation). |
-| `n1`-`n6` | A normal-attack string up to that hit (`n6` = N1 through N6). |
-| `d` | Dash (no damage, just for readability). |
+| `e` | Elemental Skill. Your first `e` is the activation: Venti's 4-piece bonus and Prune's Hex switch on after it. |
+| `q` | Burst. At least one per rotation. |
+| `n1` … `n6` | A normal-attack string up to that hit. `n5` means N1 through N5. |
+| `d` | Dash. Deals no damage; it's just there so the rotation reads naturally. |
 
-Whitespace is ignored, so `eq n5d n2e` and `eqn5dn2e` are the same.
+Spaces don't matter: `eq n5d n2e` and `eqn5dn2e` are the same rotation.
 
-### Team cost
+## Team cost and Cost Scamming
 
-Cost is a separate score from damage, used by Cost Scamming:
+Every team has a **cost**, a rough measure of how much pulling it takes:
 
-- Venti, Nicole, Durin and Albedo each cost 1 for being on the team.
-- Each of their constellations costs 1 (Albedo's C1 is free).
-- Each refinement of a cost-bearing weapon (the list in `TEAM_COST_WEAPONS`,
-  `engine/team.js`) costs 1, so R3 costs 3.
+- Venti, Nicole, Durin and Albedo cost **1** each just to bring.
+- Each of their constellations costs **1** more (Albedo's C1 is free).
+- Limited 5-star weapons cost **1 per refinement**, so an R3 costs 3.
+- Everyone else, and every 4-star, 3-star or free weapon, costs nothing.
 
-Everyone else (Prune, Bennett, Faruzan, Fischl, Mona) and every other weapon
-costs nothing.
+**Cost Scamming** takes a cost limit and searches weapons, refinements,
+constellations, artifact sets and slot order for the highest-DPS team that
+fits. Its settings:
 
-## Running it
+- **Total cost**: the limit to stay under.
+- **Artifact investment**: how good to assume everyone's artifacts are (Low,
+  Medium, High, KQM standard, or your own).
+- **F2P**: only cheap weapons and C0 standard characters.
+- **4-star constellation level**: what constellation to assume for the
+  4-stars (C0, C2, C6, or your own).
+- **Bennett absorption**: whether Bennett is allowed to be the one who gives
+  Venti's burst a Pyro element.
 
-Host this folder on any static file host (GitHub Pages, Netlify, Cloudflare
-Pages, ...), or serve it locally from this folder:
+When it finishes, **Apply this team** loads the result into Edit Characters.
 
-    python -m http.server 8000
+## Good to know
 
-then open <http://localhost:8000/>. Opening `index.html` straight from disk
-(`file://`) won't work: browsers refuse to load JavaScript modules and
-workers from `file://` pages.
-
-Your last build is saved in the browser (localStorage) and restored on the next
-visit. Open the page with `?reset` (e.g. `http://localhost:8000/?reset`) to
-start again from the defaults.
-
-## Adding a weapon
-
-1. In `engine/characters/<character>.js`, add an entry to `static WEAPONS`
-   with the same keys the other weapons there use. Use
-   `refinementScale(r1, r5)` for anything that changes with refinement
-   (R2-R4 are spread evenly between the two values).
-2. Add its default refinement to `WEAPON_DEFAULT_REFINEMENT` in the same file.
-3. If it costs team cost, add it to `TEAM_COST_WEAPONS` in `engine/team.js`.
-   If it's a free-to-play option, add it to `F2P_WEAPONS` in
-   `engine/optimizer.js` instead.
-
-The weapon then shows up in that character's dropdown and in the optimizer
-automatically. A passive that only applies to some hits, or only at certain
-times, also needs handling in that character's `damage()` method.
-
-## Layout
-
-- `index.html`, `styles.css`, `app.js`: the interface. It never computes
-  damage itself; it sends requests to the engine and renders what comes back.
-- `engine/client.js`: the page's side of the engine. It answers the app's
-  `/api/...` requests locally and hands the work to the workers.
-- `engine/worker.js`: the Web Worker that runs the engine.
-- `engine/state.js`: UI state <-> engine objects, the stat panel, debug data.
-- `engine/optimizer.js`: the Cost Scamming search.
-- `engine/team.js`, `rotation.js`, `timeline.js`, `artifacts.js`,
-  `substats.js`, `combat.js`, `formulas.js`: the damage engine.
-- `engine/characters/*.js`: one file per character, with their kit,
-  constellations and weapons.
-- `engine/py.js`: exact copies of the Python built-ins the engine relies on
-  (`sum`, `round`, `%`, `//`, ...). The engine was ported from a Python
-  calculator (since retired) and these keep its arithmetic identical.
-
-There's no automated test suite. Check changes by running the app and
-comparing numbers before and after.
+- Your build is saved in your browser and will be there next time you open
+  the page. To start over from the defaults, add `?reset` to the address:
+  <https://bolasaur.github.io/Venti-Damage-Lab/?reset>
+- Swirl is the only elemental reaction counted. Vaporize, Melt and the rest
+  depend too much on ping and frame rate to model reliably.
+- Big Cost Scamming searches can take a little while. The page uses every
+  CPU core and stays usable while it runs.
